@@ -68,6 +68,15 @@ link tmux.conf .tmux.conf
 link bin/tmx .local/bin/tmx
 link bin/sysclean .local/bin/sysclean
 
+# statusline for Claude Code and Codex (only linked when the tool is installed/used on this machine)
+if [ -d "$HOME/.claude" ] || command -v claude >/dev/null; then
+  link statusline/claude/statusline-command.sh .claude/statusline-command.sh
+  link statusline/claude/statusline-usage.py .claude/statusline-usage.py
+fi
+if [ -d "$HOME/.codex" ] || command -v codex >/dev/null; then
+  link statusline/codex/statusline.py .codex/statusline.py
+fi
+
 # reload tmux config in any running server (otherwise old prefix stays until tmux restarts)
 if tmux ls >/dev/null 2>&1; then tmux source-file "$HOME/.tmux.conf" && log "reloaded tmux config" || warn "tmux reload failed"; fi
 
