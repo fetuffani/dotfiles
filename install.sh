@@ -68,6 +68,9 @@ link tmux.conf .tmux.conf
 link bin/tmx .local/bin/tmx
 link bin/sysclean .local/bin/sysclean
 
+# reload tmux config in any running server (otherwise old prefix stays until tmux restarts)
+if tmux ls >/dev/null 2>&1; then tmux source-file "$HOME/.tmux.conf" && log "reloaded tmux config" || warn "tmux reload failed"; fi
+
 # 6. clean up leftovers from the old powerlevel10k setup
 [ -L "$HOME/.p10k.zsh" ] && rm -f "$HOME/.p10k.zsh"
 [ -d "$CUSTOM/themes/powerlevel10k" ] && rm -rf "$CUSTOM/themes/powerlevel10k" && log "removed powerlevel10k"
