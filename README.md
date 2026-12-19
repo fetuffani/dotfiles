@@ -8,9 +8,7 @@ On a new server:
 
 To sync later: `~/dotfiles/install.sh` (after `git push` from the other machine).
 
-Recommended font: **CommitMono Nerd Font Mono**, set in the terminal you connect from (client side). Download: https://www.nerdfonts.com/font-downloads
-
-Also set the terminal colors to Catppuccin Macchiato (client side).
+Em máquinas com interface gráfica, o `install.sh` instala a **CommitMono Nerd Font** e, se ainda não houver configuração, cria a do Tabby com a fonte e as cores Catppuccin Macchiato. Em outros terminais, ajuste fonte e cores no cliente.
 
 Machine-specific config and secrets go in `~/.zshrc.local` (untracked).
 
@@ -20,16 +18,6 @@ O shell avisa se há commits novos no GitHub (checa 1x por dia em background; n�
 
 ## Statusline (Claude Code e Codex)
 
-`statusline/claude/` e `statusline/codex/` sao linkados por `install.sh` em `~/.claude` e `~/.codex`. O `install.sh` NAO edita os arquivos de config da ferramenta, entao ative uma vez por maquina:
-
-- Claude Code, em `~/.claude/settings.json`: `"statusLine": {"type": "command", "command": "sh ~/.claude/statusline-command.sh"}`
-- Codex, em `~/.codex/config.toml`:
-
-      [mcp_servers.my-statusline]
-      command = "/usr/bin/python3"
-      args = ["-u", "/home/<user>/.codex/statusline.py"]
-
-      [tui]
-      status_line_provider = { server = "my-statusline", tool = "statusline" }
+O `install.sh` linka os scripts em `~/.claude` e `~/.codex` e os ativa em `settings.json` e `config.toml`, sem sobrescrever uma configuração existente.
 
 O total acumulado do Claude e estimado dos transcripts em `~/.claude/projects` (so o que ainda existe la), com precos de https://platform.claude.com/docs/en/about-claude/pricing. Atualize a tabela `P` em `statusline-usage.py` quando sairem modelos novos.

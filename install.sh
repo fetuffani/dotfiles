@@ -68,13 +68,54 @@ link tmux.conf .tmux.conf
 link bin/tmx .local/bin/tmx
 link bin/sysclean .local/bin/sysclean
 
-# statusline for Claude Code and Codex (only linked when the tool is installed/used on this machine)
-if [ -d "$HOME/.claude" ] || command -v claude >/dev/null; then
-  link statusline/claude/statusline-command.sh .claude/statusline-command.sh
-  link statusline/claude/statusline-usage.py .claude/statusline-usage.py
-fi
-if [ -d "$HOME/.codex" ] || command -v codex >/dev/null; then
-  link statusline/codex/statusline.py .codex/statusline.py
+# statusline for Claude Code and Codex: link and activate (never overrides an existing setting)
+link statusline/claude/statusline-command.sh .claude/statusline-command.sh
+link statusline/claude/statusline-usage.py .claude/statusline-usage.py
+link statusline/codex/statusline.py .codex/statusline.py
+python3 -I - <<'PY' || warn "statusline activation failed; see README"
+import json, pathlib, re
+home = pathlib.Path.home()
+
+p = home / ".claude/settings.json"
+cfg = json.loads(p.read_text()) if p.exists() else {}
+if "statusLine" not in cfg:
+    cfg["statusLine"] = {"type": "command", "command": f"sh {home}/.claude/statusline-command.sh"}
+    p.write_text(json.dumps(cfg, indent=2) + "\n")
+
+p = home / ".codex/config.toml"
+t = p.read_text() if p.exists() else ""
+if "status_line_provider" not in t:
+    line = 'status_line_provider = { server = "my-statusline", tool = "statusline" }\n'
+    if re.search(r"(?m)^\[tui\]\s*$", t):
+        t = re.sub(r"(?m)^\[tui\]\s*$", lambda m: "[tui]\n" + line.rstrip(), t, count=1)
+    else:
+        t += "\n[tui]\n" + line
+    if "[mcp_servers.my-statusline]" not in t:
+        t += ('\n[mcp_servers.my-statusline]\ncommand = "/usr/bin/python3"\n'
+              f'args = ["-u", "{home}/.codex/statusline.py"]\n')
+    p.write_text(t)
+PY
+
+# Nerd Font and Tabby config: desktop machines only (servers use the client's font)
+if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && [ -z "${SSH_CONNECTION:-}" ]; then
+  FONT_DIR="$HOME/.local/share/fonts/CommitMonoNerdFont"
+  if [ ! -d "$FONT_DIR" ]; then
+    log "installing CommitMono Nerd Font"
+    tmp="$(mktemp -d)"
+    if curl -fsSL -o "$tmp/font.tar.xz" https://github.com/ryanoasis/nerd-fonts/releases/latest/download/CommitMono.tar.xz \
+       && mkdir -p "$tmp/out" && tar -xJf "$tmp/font.tar.xz" -C "$tmp/out"; then
+      mkdir -p "$(dirname "$FONT_DIR")" && mv "$tmp/out" "$FONT_DIR"
+      fc-cache -f >/dev/null || warn "fc-cache failed"
+    else
+      warn "font download failed"
+    fi
+    rm -rf "$tmp"
+  fi
+  # copied, not linked: Tabby rewrites this file and may store SSH profiles in it
+  if [ ! -e "$HOME/.config/tabby/config.yaml" ]; then
+    log "creating Tabby config"
+    mkdir -p "$HOME/.config/tabby" && cp "$DIR/tabby/config.yaml" "$HOME/.config/tabby/config.yaml"
+  fi
 fi
 
 # reload tmux config in any running server (otherwise old prefix stays until tmux restarts)
